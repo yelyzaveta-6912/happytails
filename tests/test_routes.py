@@ -122,3 +122,55 @@ def test_invalid_catalog(client, admin_headers):
     )
 
     assert response.status_code == 400
+
+#------------
+def test_stats_empty(client):
+    response = client.get("/api/stats")
+
+    assert response.status_code == 400
+    assert response.json["error"] == "No values provided"
+
+
+def test_stats_single_value(client):
+    response = client.get("/api/stats?v=5")
+
+    assert response.status_code == 200
+    assert response.json == {
+        "count": 1,
+        "mean": 5.0,
+        "min": 5.0,
+        "max": 5.0,
+        "variance": 0.0,
+        "median": 5.0,
+        "range": 0.0
+    }
+
+
+def test_stats_multiple_values(client):
+    response = client.get("/api/stats?v=2&v=4&v=6")
+
+    assert response.status_code == 200
+    assert response.json == {
+        "count": 3,
+        "mean": 4.0,
+        "min": 2.0,
+        "max": 6.0,
+        "variance": 4.0,
+        "median": 4.0,
+        "range": 4.0
+    }
+
+
+def test_stats_even_values(client):
+    response = client.get("/api/stats?v=2&v=4")
+
+    assert response.status_code == 200
+    assert response.json == {
+        "count": 2,
+        "mean": 3.0,
+        "min": 2.0,
+        "max": 4.0,
+        "variance": 2.0,
+        "median": 3.0,
+        "range": 2.0
+    }
