@@ -217,3 +217,36 @@ def delete_catalog():
         "message": "Catalog deleted successfully",
         "deleted_items": deleted_count
     }), 200
+
+# Падіння через покриття
+@bp.get("/api/stats")
+def stats():
+    values = request.args.getlist("v", type=float)
+
+    if not values:
+        return jsonify(error="No values provided"), 400
+
+    mean = sum(values) / len(values)
+
+    if len(values) > 1:
+        var = sum((x - mean) ** 2 for x in values) / (len(values) - 1)
+    else:
+        var = 0.0
+
+    sorted_values = sorted(values)
+    middle = len(sorted_values) // 2
+
+    if len(sorted_values) % 2 == 0:
+        median = (sorted_values[middle - 1] + sorted_values[middle]) / 2
+    else:
+        median = sorted_values[middle]
+
+    return jsonify(
+        count=len(values),
+        mean=mean,
+        min=min(values),
+        max=max(values),
+        variance=var,
+        median=median,
+        range=max(values) - min(values)
+    )
