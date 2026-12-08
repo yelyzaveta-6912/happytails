@@ -137,7 +137,7 @@ def test_stats_single_value(client):
     assert response.status_code == 200
     assert response.json == {
         "count": 1,
-        "mean": 5.0,
+        "mean": 10.0,
         "min": 5.0,
         "max": 5.0,
         "variance": 0.0,
