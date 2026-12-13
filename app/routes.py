@@ -1,15 +1,12 @@
 from decimal import Decimal, InvalidOperation
-
 from flask import Blueprint, request, jsonify
-
 from .models import db, Item
 from .auth import auth
 
-bp = Blueprint("api", __name__)
+bp = Blueprint("api", __name__) # Групування маршрутів
 
 
-# Перевірка вхідних даних
-def validate_item(data):
+def validate_item(data): # Перевірка вхідних даних
     required_fields = [
         "name",
         "description",
@@ -45,11 +42,8 @@ def validate_item(data):
     try:
         price = Decimal(str(data["price"]))
 
-        if not price.is_finite():
+        if not price.is_finite() or not 0 <= price <= Decimal("99999999.99"):
             return "Invalid price"
-
-        if price < 0 or price > Decimal("99999999.99"):
-            return "Price is out of range"
 
         if price != price.quantize(Decimal("0.01")):
             return "Price must have no more than two decimal places"
@@ -72,8 +66,7 @@ def validate_item(data):
     return None
 
 
-# Створення об'єкта item
-def create_item(data):
+def create_item(data): # Створення об'єкта товару
     return Item(
         name=data["name"],
         description=data["description"],
@@ -127,6 +120,36 @@ def add_item():
     }), 201
 
 
+# PUT /items
+@bp.put("/items")
+@auth.login_required(role="admin")
+def replace_catalog():
+    data = request.get_json(silent=True)
+
+    if not isinstance(data, list) or not data:
+        return jsonify({
+            "error": "Non-empty JSON array is required"
+        }), 400
+
+    for item_data in data:
+        error = validate_item(item_data)
+
+        if error:
+            return jsonify({"error": error}), 400
+
+    Item.query.delete()
+
+    for item_data in data:
+        db.session.add(create_item(item_data))
+
+    db.session.commit()
+
+    return jsonify({
+        "message": "Catalog replaced successfully",
+        "total_items": len(data)
+    }), 200
+
+
 # PUT /items/<id>
 @bp.put("/items/<int:item_id>")
 @auth.login_required(role="admin")
@@ -158,6 +181,20 @@ def update_item(item_id):
     }), 200
 
 
+# DELETE /items
+@bp.delete("/items")
+@auth.login_required(role="admin")
+def delete_catalog():
+    deleted_count = Item.query.delete()
+
+    db.session.commit()
+
+    return jsonify({
+        "message": "Catalog deleted successfully",
+        "deleted_items": deleted_count
+    }), 200
+
+
 # DELETE /items/<id>
 @bp.delete("/items/<int:item_id>")
 @auth.login_required(role="admin")
@@ -175,51 +212,7 @@ def delete_item(item_id):
     }), 200
 
 
-# PUT /items
-@bp.put("/items")
-@auth.login_required(role="admin")
-def replace_catalog():
-    data = request.get_json(silent=True)
-
-    if not isinstance(data, list):
-        return jsonify({
-            "error": "JSON array is required"
-        }), 400
-
-    for item_data in data:
-        error = validate_item(item_data)
-
-        if error:
-            return jsonify({"error": error}), 400
-
-    Item.query.delete()
-
-    for item_data in data:
-        db.session.add(create_item(item_data))
-
-    db.session.commit()
-
-    return jsonify({
-        "message": "Catalog replaced successfully",
-        "total_items": len(data)
-    }), 200
-
-
-# DELETE /items
-@bp.delete("/items")
-@auth.login_required(role="admin")
-def delete_catalog():
-    deleted_count = Item.query.delete()
-
-    db.session.commit()
-
-    return jsonify({
-        "message": "Catalog deleted successfully",
-        "deleted_items": deleted_count
-    }), 200
-
-# Падіння через покриття
-@bp.get("/api/stats")
+@bp.get("/api/stats") # Обчислення статистичних показників для демонстрації роботи CI
 def stats():
     values = request.args.getlist("v", type=float)
 
@@ -233,7 +226,7 @@ def stats():
     else:
         var = 0.0
 
-    sorted_values = sorted(values)
+    sorted_values = sorted(values) # Обчислення медіани
     middle = len(sorted_values) // 2
 
     if len(sorted_values) % 2 == 0:
@@ -248,5 +241,5 @@ def stats():
         max=max(values),
         variance=var,
         median=median,
-        range=max(values) - min(values)
+        range=max(values) - min(values) # Обчислення розмаху
     )

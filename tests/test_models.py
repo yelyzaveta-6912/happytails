@@ -7,7 +7,7 @@ def test_password_is_hashed():
     user.set_password("test_password")
 
     assert user.password_hash != "test_password"
-    assert user.password_hash.startswith("scrypt:")
+    assert user.check_password("test_password") is True
 
 
 def test_password_hashes_are_unique():
@@ -52,7 +52,7 @@ def test_item_to_dict():
     assert result["name"] == "Dog Food"
     assert result["price"] == 19.99
     assert result["stock"] == 10
-    assert len(result) == 8
+    assert result["image_url"] == "dog_food.jpg"
 
 
 def test_item_to_dict_without_image():

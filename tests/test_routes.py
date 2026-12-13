@@ -1,8 +1,7 @@
 import pytest
 
 
-# Основні маршрути
-@pytest.mark.parametrize("endpoint", ["/", "/health"])
+@pytest.mark.parametrize("endpoint", ["/", "/health"]) # Перевірка основних маршрутів
 def test_public_routes(client, endpoint):
     response = client.get(endpoint)
 
@@ -16,17 +15,17 @@ def test_public_routes(client, endpoint):
     ("/items/1", 200),
     ("/items/999", 404),
 ])
-def test_get_items(client, admin_headers, endpoint, status):
-    response = client.get(endpoint, headers=admin_headers)
+def test_get_items(client, admin_auth, endpoint, status):
+    response = client.get(endpoint, auth=admin_auth)
 
     assert response.status_code == status
     assert response.is_json
 
 
 # POST
-def test_add_item(client, admin_headers, valid_item):
+def test_add_item(client, admin_auth, valid_item):
     response = client.post(
-        "/items", json=valid_item, headers=admin_headers
+        "/items", json=valid_item, auth=admin_auth
     )
 
     assert response.status_code == 201
@@ -34,11 +33,11 @@ def test_add_item(client, admin_headers, valid_item):
 
 
 # PUT
-def test_update_item(client, admin_headers, valid_item):
+def test_update_item(client, admin_auth, valid_item):
     valid_item["price"] = 10.99
 
     response = client.put(
-        "/items/1", json=valid_item, headers=admin_headers
+        "/items/1", json=valid_item, auth=admin_auth
     )
 
     assert response.status_code == 200
@@ -46,49 +45,51 @@ def test_update_item(client, admin_headers, valid_item):
 
 
 # DELETE
-def test_delete_item(client, admin_headers):
-    response = client.delete("/items/1", headers=admin_headers)
+def test_delete_item(client, admin_auth):
+    response = client.delete("/items/1", auth=admin_auth)
 
     assert response.status_code == 200
     assert client.get(
-        "/items/1", headers=admin_headers
+        "/items/1", auth=admin_auth
     ).status_code == 404
 
 
-# Управління каталогом
-def test_replace_catalog(client, admin_headers, valid_item):
+def test_replace_catalog(client, admin_auth, valid_item): # Перевірка заміни каталогу
     response = client.put(
-        "/items", json=[valid_item], headers=admin_headers
+        "/items", json=[valid_item], auth=admin_auth
     )
 
     assert response.status_code == 200
     assert response.json["total_items"] == 1
 
+    catalog = client.get("/items", auth=admin_auth).json
 
-def test_delete_catalog(client, admin_headers):
-    response = client.delete("/items", headers=admin_headers)
+    assert len(catalog) == 1
+    assert catalog[0]["name"] == valid_item["name"]
+
+
+def test_delete_catalog(client, admin_auth): # Перевірка очищення каталогу
+    response = client.delete("/items", auth=admin_auth)
 
     assert response.status_code == 200
     assert client.get(
-        "/items", headers=admin_headers
+        "/items", auth=admin_auth
     ).json == []
 
 
-# Неіснуючі товари
-@pytest.mark.parametrize("method", ["PUT", "DELETE"])
-def test_item_not_found(client, admin_headers, valid_item, method):
+@pytest.mark.parametrize("method", ["PUT", "DELETE"]) # Перевірка неіснуючих товарів
+def test_item_not_found(client, admin_auth, valid_item, method):
     response = client.open(
         "/items/999",
         method=method,
         json=valid_item,
-        headers=admin_headers
+        auth=admin_auth
     )
 
     assert response.status_code == 404
 
 
-# Перевірка вхідних даних
-@pytest.mark.parametrize("field,value", [
+@pytest.mark.parametrize("field,value", [ # Перевірка валідації даних
     ("name", ""),
     ("price", -10),
     ("price", "invalid"),
@@ -96,34 +97,40 @@ def test_item_not_found(client, admin_headers, valid_item, method):
     ("stock", "invalid"),
     ("image_url", 123),
 ])
-def test_invalid_item(client, admin_headers, valid_item, field, value):
+def test_invalid_item(client, admin_auth, valid_item, field, value):
     valid_item[field] = value
 
     response = client.post(
-        "/items", json=valid_item, headers=admin_headers
+        "/items", json=valid_item, auth=admin_auth
     )
 
     assert response.status_code == 400
 
 
-def test_missing_field(client, admin_headers, valid_item):
+def test_missing_field(client, admin_auth, valid_item):
     del valid_item["name"]
 
     response = client.post(
-        "/items", json=valid_item, headers=admin_headers
+        "/items", json=valid_item, auth=admin_auth
     )
 
     assert response.status_code == 400
 
 
-def test_invalid_catalog(client, admin_headers):
-    response = client.put(
-        "/items", json={}, headers=admin_headers
-    )
+@pytest.mark.parametrize("data", [{}, [], [{}]]) # Перевірка некоректного каталогу
+def test_invalid_catalog(client, admin_auth, data):
+    before = client.get("/items", auth=admin_auth).json
+    assert len(before) > 0
+
+    response = client.put("/items", json=data, auth=admin_auth)
 
     assert response.status_code == 400
 
-#------------
+    after = client.get("/items", auth=admin_auth).json
+    assert after == before
+
+
+# Перевірка статистичних показників
 def test_stats_empty(client):
     response = client.get("/api/stats")
 
@@ -147,7 +154,7 @@ def test_stats_single_value(client):
 
 
 def test_stats_multiple_values(client):
-    response = client.get("/api/stats?v=2&v=4&v=6")
+    response = client.get("/api/stats?v=6&v=2&v=4")
 
     assert response.status_code == 200
     assert response.json == {

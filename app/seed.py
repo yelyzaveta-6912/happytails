@@ -1,6 +1,6 @@
 import click
-from decimal import Decimal
 
+from decimal import Decimal
 from .models import db, User, Item
 
 
@@ -57,13 +57,13 @@ def seed_database():
     click.echo("Product catalog initialized successfully.")
 
 
-def register_commands(app):
+def register_commands(app): # Реєстрація власних команд Flask CLI
 
-    @app.cli.command("seed-db")
+    @app.cli.command("seed-db") # Команда наповнення каталогу
     def seed_db_command():
         seed_database()
 
-    @app.cli.command("create-user")
+    @app.cli.command("create-user") # Команда створення користувача
     @click.option("--username", prompt=True)
     @click.option(
         "--role",

@@ -7,12 +7,11 @@ from app import create_app
 from app.models import db, User, Item
 
 
-@pytest.fixture
+@pytest.fixture # Створення тестового застосунку та бази даних
 def app():
     application = create_app({
         "TESTING": True,
         "SQLALCHEMY_DATABASE_URI": "sqlite:///:memory:",
-        "SQLALCHEMY_TRACK_MODIFICATIONS": False
     })
 
     with application.app_context():
@@ -41,35 +40,22 @@ def app():
         db.drop_all()
 
 
-@pytest.fixture
+@pytest.fixture # Тестовий клієнт Flask
 def client(app):
     return app.test_client()
 
 
-def basic_auth_header(username, password):
-    credentials = f"{username}:{password}"
-    encoded = base64.b64encode(credentials.encode()).decode()
-
-    return {
-        "Authorization": f"Basic {encoded}"
-    }
+@pytest.fixture # Облікові дані адміністратора
+def admin_auth():
+    return ("admin", "test_admin_password")
 
 
-@pytest.fixture
-def admin_headers():
-    return basic_auth_header(
-        "admin", "test_admin_password"
-    )
+@pytest.fixture # Облікові дані користувача
+def customer_auth():
+    return ("customer", "test_customer_password")
 
 
-@pytest.fixture
-def customer_headers():
-    return basic_auth_header(
-        "customer", "test_customer_password"
-    )
-
-
-@pytest.fixture
+@pytest.fixture # Коректні дані нового товару
 def valid_item():
     return {
         "name": "Ceramic Pet Bowl",

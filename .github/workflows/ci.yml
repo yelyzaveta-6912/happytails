@@ -21,10 +21,10 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Python
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: pip
@@ -43,22 +43,21 @@ jobs:
             --cov=app \
             --cov-report=term-missing \
             --cov-report=xml:reports/coverage.xml \
-            --cov-report=html:reports/htmlcov \
-            --cov-fail-under=0
+            --cov-report=html:reports/htmlcov
 
       - name: Check coverage threshold
         run: |
           TOTAL=$(python -m coverage report --format=total --precision=2)
           echo "Coverage: ${TOTAL}% (minimum ${COVERAGE_THRESHOLD}%)"
 
-          if ! python -m coverage report --fail-under="${COVERAGE_THRESHOLD}"; then
+          if ! python -m coverage report --precision=2 --fail-under="${COVERAGE_THRESHOLD}"; then
             echo "::error title=Insufficient coverage::Coverage ${TOTAL}% is below ${COVERAGE_THRESHOLD}%"
             exit 1
           fi
 
       - name: Upload test reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: test-reports
           path: reports/
@@ -66,50 +65,38 @@ jobs:
       - name: Generate Job Summary
         if: always()
         run: |
-          echo "## HappyTails Test Results" >> "$GITHUB_STEP_SUMMARY"
-          echo "Coverage threshold: ${COVERAGE_THRESHOLD}%" >> "$GITHUB_STEP_SUMMARY"
-          echo '```text' >> "$GITHUB_STEP_SUMMARY"
-          python -m coverage report --fail-under=0 >> "$GITHUB_STEP_SUMMARY" 2>&1
-          echo '```' >> "$GITHUB_STEP_SUMMARY"
+         {
+           echo "## HappyTails Test Results"
+           echo "Coverage threshold: ${COVERAGE_THRESHOLD}%"
+           echo '```text'
+           python -m coverage report --precision=2
+           echo '```'
+         } >> "$GITHUB_STEP_SUMMARY"
 
-  build-and-push:
+  docker:
     name: Docker Build and Push
     needs: test
     runs-on: ubuntu-latest
 
-    permissions:
-      contents: read
-      packages: write
-
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
+        uses: docker/setup-buildx-action@v4
 
       - name: Log in to Docker Hub
         if: github.event_name == 'push'
-        uses: docker/login-action@v3
+        uses: docker/login-action@v4
         with:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      - name: Log in to GHCR
-        if: github.event_name == 'push'
-        uses: docker/login-action@v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-
       - name: Docker metadata
         id: meta
-        uses: docker/metadata-action@v5
+        uses: docker/metadata-action@v6
         with:
-          images: |
-            yelyzaveta12/happytails
-            ghcr.io/${{ github.repository }}
+          images: yelyzaveta12/happytails
           tags: |
             type=ref,event=branch
             type=raw,value=latest,enable={{is_default_branch}}
@@ -118,7 +105,7 @@ jobs:
             type=ref,event=pr
 
       - name: Build and push Docker image
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: .
           file: ./Dockerfile
