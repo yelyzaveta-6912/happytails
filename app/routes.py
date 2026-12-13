@@ -6,6 +6,42 @@ from .auth import auth
 bp = Blueprint("api", __name__) # Групування маршрутів
 
 
+def validate_text_fields(data): # Перевірка текстових полів
+    text_fields = {
+        "name": 150,
+        "description": 5000,
+        "category": 80,
+        "animal_type": 50
+    }
+
+    for field, max_length in text_fields.items():
+        value = data[field]
+
+        if not isinstance(value, str) or not value.strip():
+            return f"Invalid value for {field}"
+
+        if len(value) > max_length:
+            return f"{field} is too long"
+
+    return None
+
+
+def validate_price(value): # Перевірка ціни
+    try:
+        price = Decimal(str(value))
+
+        if not price.is_finite() or not 0 <= price <= Decimal("99999999.99"):
+            return "Invalid price"
+
+        if price != price.quantize(Decimal("0.01")):
+            return "Price must have no more than two decimal places"
+
+    except (InvalidOperation, ValueError, TypeError):
+        return "Invalid price"
+
+    return None
+
+
 def validate_item(data): # Перевірка вхідних даних
     required_fields = [
         "name",
@@ -23,33 +59,13 @@ def validate_item(data): # Перевірка вхідних даних
         if field not in data:
             return f"Missing required field: {field}"
 
-    text_fields = {
-        "name": 150,
-        "description": 5000,
-        "category": 80,
-        "animal_type": 50
-    }
+    error = validate_text_fields(data)
+    if error:
+        return error
 
-    for field, max_length in text_fields.items():
-        value = data[field]
-
-        if not isinstance(value, str) or not value.strip():
-            return f"Invalid value for {field}"
-
-        if len(value) > max_length:
-            return f"{field} is too long"
-
-    try:
-        price = Decimal(str(data["price"]))
-
-        if not price.is_finite() or not 0 <= price <= Decimal("99999999.99"):
-            return "Invalid price"
-
-        if price != price.quantize(Decimal("0.01")):
-            return "Price must have no more than two decimal places"
-
-    except (InvalidOperation, ValueError, TypeError):
-        return "Invalid price"
+    error = validate_price(data["price"])
+    if error:
+        return error
 
     if type(data["stock"]) is not int:
         return "Stock must be an integer"
