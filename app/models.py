@@ -1,10 +1,10 @@
 from flask_sqlalchemy import SQLAlchemy
 from werkzeug.security import generate_password_hash, check_password_hash
 
-db = SQLAlchemy() #БД
+db = SQLAlchemy()
 
 
-class User(db.Model):
+class User(db.Model): # Модель користувача
     __tablename__ = "users"
 
     id = db.Column(db.Integer, primary_key=True)
@@ -19,7 +19,7 @@ class User(db.Model):
         return check_password_hash(self.password_hash, password)
 
 
-class Item(db.Model):
+class Item(db.Model): # Модель товару
     __tablename__ = "items"
 
     id = db.Column(db.Integer, primary_key=True)
@@ -31,10 +31,11 @@ class Item(db.Model):
     stock = db.Column(db.Integer, nullable=False, default=0)
     image_url = db.Column(db.String(255), nullable=True)
 
-    def to_dict(self):
+
+    def to_dict(self): # Перетворення об'єкта товару на словник
         return {
-            "id": self.id,
             "name": self.name,
+            "id": self.id,
             "description": self.description,
             "category": self.category,
             "animal_type": self.animal_type,

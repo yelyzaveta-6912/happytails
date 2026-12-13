@@ -7,6 +7,8 @@ from .routes import bp
 def create_app(config=None):
     app = Flask(__name__)
 
+    app.json.sort_keys = False
+
     app.config["SQLALCHEMY_DATABASE_URI"] = "sqlite:///happytails.db"
     app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
 
@@ -22,11 +24,11 @@ def create_app(config=None):
 
     app.register_blueprint(bp)
 
-    @app.get("/")
+    @app.get("/") # Головна сторінка
     def index():
         return {"message": "Welcome to HappyTails API"}
 
-    @app.get("/health")
+    @app.get("/health") # Перевірка працездатності сервера
     def health():
         return {"status": "ok"}
 

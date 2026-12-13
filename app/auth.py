@@ -1,6 +1,5 @@
 from flask import jsonify
 from flask_httpauth import HTTPBasicAuth
-
 from .models import User
 
 auth = HTTPBasicAuth() # HTTP Basic Authentication
